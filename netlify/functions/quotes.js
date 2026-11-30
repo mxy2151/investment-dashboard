@@ -38,23 +38,28 @@ async function quote(sym) {
 exports.handler = async (event) => {
   const symbols = ((event.queryStringParameters && event.queryStringParameters.symbols) || "")
     .split(",").map(s => s.trim()).filter(Boolean).slice(0, 50);
-  const all = ["GC=F", "INR=X", "AUD=X"].concat(symbols);
+  const all = ["GC=F", "INR=X", "AUD=X", "SI=F"].concat(symbols);
   const res = await Promise.all(all.map(quote));
-  const gold = res[0].v, inrUsd = res[1].v, audUsd = res[2].v;
+  const gold = res[0].v, inrUsd = res[1].v, audUsd = res[2].v, silverQ = res[3].v;
   const quotes = {}, errors = {};
   symbols.forEach((s, i) => {
-    const r = res[i + 3];
+    const r = res[i + 4];
     if (r.v) quotes[s] = r.v; else errors[s] = r.e;
   });
   const OZ = 31.1035; // grams per troy ounce
-  const out = { quotes, errors, gold: null, goldPrev: null, fx: null, time: Date.now() };
+  const out = { quotes, errors, gold: null, goldPrev: null, silver: null, silverPrev: null, fx: null, time: Date.now() };
   // INR=X is INR per USD, AUD=X is AUD per USD, GC=F is USD per troy ounce
   if (gold && inrUsd) out.gold = { IN: gold.price * inrUsd.price / OZ };
   if (gold && audUsd) out.gold = Object.assign(out.gold || {}, { AU: gold.price * audUsd.price / OZ });
   if (gold && inrUsd) out.goldPrev = { IN: gold.prev * inrUsd.prev / OZ };
   if (gold && audUsd) out.goldPrev = Object.assign(out.goldPrev || {}, { AU: gold.prev * audUsd.prev / OZ });
+  if (silverQ && inrUsd) out.silver = { IN: silverQ.price * inrUsd.price / OZ };
+  if (silverQ && audUsd) out.silver = Object.assign(out.silver || {}, { AU: silverQ.price * audUsd.price / OZ });
+  if (silverQ && inrUsd) out.silverPrev = { IN: silverQ.prev * inrUsd.prev / OZ };
+  if (silverQ && audUsd) out.silverPrev = Object.assign(out.silverPrev || {}, { AU: silverQ.prev * audUsd.prev / OZ });
   if (inrUsd && audUsd) out.fx = inrUsd.price / audUsd.price;
   if (!gold) errors["gold"] = res[0].e;
+  if (!silverQ) errors["silver"] = res[3].e;
   return {
     statusCode: 200,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
