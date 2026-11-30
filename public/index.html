@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#eceff3;--card:#fff;--tx:#14202b;--mu:#5d6b7a;--bd:#d9dfe6;--in:#d9822b;--au:#1f5fa8;--up:#13795b;--dn:#c0392b;--k1:#3b4cca;--k2:#c9961a;--k3:#2a9d8f;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f161d;--card:#18212b;--tx:#e8edf2;--mu:#93a1b0;--bd:#2a3644;--in:#f0a050;--au:#6aa5e8;--up:#3ec79b;--dn:#ef7a6c;--k1:#7f8cf0;--k2:#e3b84a;--k3:#4cc4b5;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f161d;--card:#18212b;--tx:#e8edf2;--mu:#93a1b0;--bd:#2a3644;--in:#f0a050;--au:#6aa5e8;--up:#3ec79b;--dn:#ef7a6c;--k1:#7f8cf0;--k2:#e3b84a;--k3:#4cc4b5;color-scheme:dark}
+--bg:#eceff3;--card:#fff;--tx:#14202b;--mu:#5d6b7a;--bd:#d9dfe6;--in:#d9822b;--au:#1f5fa8;--up:#13795b;--dn:#c0392b;--k1:#3b4cca;--k2:#c9961a;--k3:#2a9d8f;--k4:#8b97a5;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f161d;--card:#18212b;--tx:#e8edf2;--mu:#93a1b0;--bd:#2a3644;--in:#f0a050;--au:#6aa5e8;--up:#3ec79b;--dn:#ef7a6c;--k1:#7f8cf0;--k2:#e3b84a;--k3:#4cc4b5;--k4:#b4bfcb;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f161d;--card:#18212b;--tx:#e8edf2;--mu:#93a1b0;--bd:#2a3644;--in:#f0a050;--au:#6aa5e8;--up:#3ec79b;--dn:#ef7a6c;--k1:#7f8cf0;--k2:#e3b84a;--k3:#4cc4b5;--k4:#b4bfcb;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
@@ -145,20 +145,20 @@ function curP(){return S.people.filter(function(p){return p.id===S.cur})[0]||S.p
 function save(){try{var p=curP();if(p)p.items=S.items;var c=Object.assign({},S);delete c.items;localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}}
 function boot(){if(!S.next)S.next=20;
 if(!S.people){var id=S.next++;S.people=[{id:id,name:"Me",sample:!!S.sample,items:S.items||[]}];S.cur=id;delete S.sample}
-S.items=curP().items}
+S.silverRate=S.silverRate||{IN:0,AU:0};S.adjS=S.adjS||{IN:0,AU:0};S.items=curP().items}
 S=load();S.adj=S.adj||{IN:0,AU:0};boot();var stat="Fetching live prices…",editId=null;
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function money(x,c,d){return new Intl.NumberFormat(c==="INR"?"en-IN":"en-AU",{style:"currency",currency:c,maximumFractionDigits:d||0,minimumFractionDigits:d||0}).format(x)}
 function pct(x){return(x>=0?"+":"")+x.toFixed(1)+"%"}
-function price(i){return i.cat==="gold"?S.goldRate[i.market]:i.cat==="cash"?1:i.price}
+function price(i){return i.cat==="gold"?S.goldRate[i.market]:i.cat==="silver"?S.silverRate[i.market]:i.cat==="cash"?1:i.price}
 function val(i){return i.qty*price(i)}
 function cost(i){return i.qty*(i.cat==="cash"?1:i.cost)}
 function conv(x,from,to){return from===to?x:from==="AUD"?x*S.fx:x/S.fx}
 function target(){return view==="IN"?"INR":view==="AU"?"AUD":S.base}
 function inView(i){return view==="ALL"||i.market===view}
 function sum(list,fn){var t=target();return list.reduce(function(a,i){return a+conv(fn(i),CUR[i.market],t)},0)}
-function catOf(i){return i.cat==="stock"?"Stocks":i.cat==="cash"?"Cash":"Gold"}
-function prevPrice(i){return i.cat==="cash"?1:i.cat==="gold"?((S.goldPrev&&S.goldPrev[i.market])||0):(i.prev>0?i.prev:0)}
+function catOf(i){return i.cat==="stock"?"Stocks":i.cat==="cash"?"Cash":(i.cat==="silver"||i.cat==="silver_etf")?"Silver":"Gold"}
+function prevPrice(i){return i.cat==="cash"?1:i.cat==="gold"?((S.goldPrev&&S.goldPrev[i.market])||0):i.cat==="silver"?((S.silverPrev&&S.silverPrev[i.market])||0):(i.prev>0?i.prev:0)}
 function dayChg(i){var p=prevPrice(i);return p>0?i.qty*(price(i)-p):null}
 function dayInfo(list,t){var ch=0,base=0,n=0;list.forEach(function(i){var d=dayChg(i);if(d===null)return;n++;ch+=conv(d,CUR[i.market],t);base+=conv(i.qty*prevPrice(i),CUR[i.market],t)});return{ch:ch,pct:base>0?ch/base*100:0,n:n}}
 function dayHtml(di,t){return di.n?'<b class="'+(di.ch>=0?"up":"dn")+'">'+(di.ch>0?"+":"")+money(di.ch,t)+" ("+pct(di.pct)+")</b>":'<span class="mu">–</span>'}
@@ -186,6 +186,9 @@ function manageDlg(){var p=curP();dlg('<p><b>Manage '+esc(p.name)+'</b></p><inpu
 function renamePerson(){var n=document.getElementById("pr").value.trim();if(!n)return;curP().name=n;save();closeDlg();render()}
 function delPersonAsk(){var p=curP();closeDlg();dlg('<p>Delete <b>'+esc(p.name)+'</b> and their '+p.items.length+' holding'+(p.items.length===1?"":"s")+'? This can’t be undone.</p><div class="dbtn"><button class="btn gh" onclick="closeDlg()">Cancel</button><button class="btn dng" onclick="delPerson()">Delete</button></div>')}
 function delPerson(){var id=S.cur;S.people=S.people.filter(function(p){return p.id!==id});S.cur=S.people[0].id;S.items=curP().items;save();closeDlg();editId=null;render()}
+function setSilver(m,v){var n=parseFloat(v);if(n>=0){S.silverRate[m]=n;save();render()}}
+function setAdjS(m,v){var n=parseFloat(v);if(!isNaN(n)){S.adjS[m]=n;save();refresh()}}
+function calibS(m){var v=parseFloat(document.getElementById("cal-"+m).value),sp=S.silverSpot&&S.silverSpot[m];if(!(v>0)||!(sp>0)){alert("Wait for live prices to load, then enter the rate you see.");return}S.adjS[m]=Math.round((v/sp-1)*10000)/100;save();refresh().then(render)}
 function setGold(m,v){var n=parseFloat(v);if(n>=0){S.goldRate[m]=n;save();render()}}
 function setField(id,f,v){var n=parseFloat(v);if(n>=0){S.items.forEach(function(i){if(i.id===id)i[f]=n});save();render()}}
 function del(id){var it=S.items.filter(function(i){return i.id===id})[0];if(!it)return;
@@ -207,9 +210,9 @@ S.items.push({id:S.next++,note:(document.getElementById("f-note").value||"").tri
 function clearSample(){S.items=[];curP().sample=false;save();render()}
 function mSel(){var d=view==="AU"?"AU":"IN";return'<select id="f-m"><option value="IN"'+(d==="IN"?" selected":"")+'>India</option><option value="AU"'+(d==="AU"?" selected":"")+">Australia</option></select>"}
 function donut(list){
-var cats={Stocks:0,Gold:0,Cash:0},t=target(),tot=0;
+var cats={Stocks:0,Gold:0,Silver:0,Cash:0},t=target(),tot=0;
 list.forEach(function(i){var v=conv(val(i),CUR[i.market],t);cats[catOf(i)]+=v;tot+=v});
-var cols={Stocks:"var(--k1)",Gold:"var(--k2)",Cash:"var(--k3)"},off=0,seg="",leg="";
+var cols={Stocks:"var(--k1)",Gold:"var(--k2)",Silver:"var(--k4)",Cash:"var(--k3)"},off=0,seg="",leg="";
 Object.keys(cats).forEach(function(k){var f=tot?cats[k]/tot:0,len=f*251.3;
 seg+='<circle r="40" cx="60" cy="60" fill="none" stroke="'+cols[k]+'" stroke-width="20" stroke-dasharray="'+len+" "+(251.3-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 60 60)"/>';off+=len;
 leg+='<div><span><i class="dot" style="background:'+cols[k]+'"></i>'+k+"</span><span>"+money(cats[k],t)+" · "+(f*100).toFixed(0)+"%</span></div>"});
@@ -225,35 +228,41 @@ if(curP().sample)h+='<div class="card note">This is sample data so you can see t
 return h}
 function table(list,kind){
 if(!list.length)return'<div class="empty">Nothing here yet. Add your first entry below.</div>';
-var gd=kind==="gold",h='<div class="scroll"><table class="tb"><thead><tr>';
+var gd=kind==="gold"||kind==="silver",h='<div class="scroll"><table class="tb"><thead><tr>';
 h+=kind==="cash"?"<th>Account</th><th>Balance</th><th></th>":"<th>"+(gd?"Item":"Name")+"</th><th>"+(gd?"Grams":"Qty")+"</th><th>Avg cost</th><th>"+(gd?"Rate/g":"Price")+"</th><th>Value</th><th>Today</th><th>Profit / loss</th><th></th>";
 h+="</tr></thead><tbody>";
 list.forEach(function(i){var c=CUR[i.market],
 nt=editId===i.id?'<div class="ned"><input id="ne" class="nin" maxlength="200" value="'+esc(i.note||"")+'" placeholder="Note" onkeydown="noteKey(event,'+i.id+')"><button class="btn sm" onclick="saveNote('+i.id+')">Save</button><button class="btn sm gh" onclick="cancelNote()">Cancel</button></div>':'<button class="nb" onclick="editNote('+i.id+')">'+(i.note?"✎ "+esc(i.note):"+ Add note")+"</button>",
-n=esc(i.name)+(view==="ALL"?tag(i.market):"")+(i.cat==="gold_etf"?'<span class="mu"> (gold ETF)</span>':"")+(i.co?'<div class="mu" style="font-size:12px;font-weight:400">'+esc(i.co)+"</div>":"")+nt,
+n=esc(i.name)+(view==="ALL"?tag(i.market):"")+(i.cat==="gold_etf"?'<span class="mu"> (gold ETF)</span>':i.cat==="silver_etf"?'<span class="mu"> (silver ETF)</span>':"")+(i.co?'<div class="mu" style="font-size:12px;font-weight:400">'+esc(i.co)+"</div>":"")+nt,
 x='<td class="del"><button class="x" onclick="del('+i.id+')" aria-label="Delete">×</button></td>';
 if(kind==="cash")h+="<tr><td>"+n+'</td><td data-label="Balance"><input type="number" min="0" value="'+i.qty+'" onchange="setField('+i.id+",'qty',this.value)\" aria-label=\"Balance\"> "+c+"</td>"+x+"</tr>";
-else h+="<tr><td>"+n+'</td><td data-label="'+(gd?"Grams":"Quantity")+'">'+i.qty+'</td><td data-label="Avg cost">'+money(i.cost,c,2)+'</td><td data-label="'+(gd?"Rate per gram":"Price")+'">'+(i.cat==="gold"?money(price(i),c,2):'<input type="number" min="0" step="0.01" value="'+i.price+'" onchange="setField('+i.id+",'price',this.value)\" aria-label=\"Price\">")+'</td><td data-label="Value">'+money(val(i),c)+'</td><td data-label="Today">'+dayCell(i)+'</td><td data-label="Profit / loss">'+plCell(i)+"</td>"+x+"</tr>"});
+else h+="<tr><td>"+n+'</td><td data-label="'+(gd?"Grams":"Quantity")+'">'+i.qty+'</td><td data-label="Avg cost">'+money(i.cost,c,2)+'</td><td data-label="'+(gd?"Rate per gram":"Price")+'">'+((i.cat==="gold"||i.cat==="silver")?money(price(i),c,2):'<input type="number" min="0" step="0.01" value="'+i.price+'" onchange="setField('+i.id+",'price',this.value)\" aria-label=\"Price\">")+'</td><td data-label="Value">'+money(val(i),c)+'</td><td data-label="Today">'+dayCell(i)+'</td><td data-label="Profit / loss">'+plCell(i)+"</td>"+x+"</tr>"});
 return h+"</tbody></table></div>"}
 function stocks(){
-var L=S.items.filter(function(i){return inView(i)&&(i.cat==="stock"||i.cat==="gold_etf")});
-return'<div class="card"><h2>Stocks and gold ETFs</h2>'+table(L,"stock")+'</div><div class="card"><h2>Add a holding</h2><div class="form">'+mSel()+'<select id="f-t"><option value="stock">Stock</option><option value="gold_etf">Gold ETF</option></select><div class="sugw"><input class="nm" id="f-n" placeholder="Search company or symbol" autocomplete="off" oninput="srch(this.value)" style="width:230px"><div id="sug" class="sug"></div></div><input id="f-q" type="number" min="0" placeholder="Quantity"><input id="f-c" type="number" min="0" step="0.01" placeholder="Avg buy price"><input id="f-p" type="number" min="0" step="0.01" placeholder="Price (auto-filled)"><input class="nt" id="f-note" placeholder="Note (optional), e.g. bought via Zerodha"><button class="btn" onclick="addItem(\'stock\')">Add holding</button></div><p class="note">Type a company name, pick it from the list, then enter your quantity and average buy price. The current price fills in by itself and refreshes every minute.</p></div>'}
+var L=S.items.filter(function(i){return inView(i)&&(i.cat==="stock"||i.cat==="gold_etf"||i.cat==="silver_etf")});
+return'<div class="card"><h2>Stocks and ETFs</h2>'+table(L,"stock")+'</div><div class="card"><h2>Add a holding</h2><div class="form">'+mSel()+'<select id="f-t"><option value="stock">Stock</option><option value="gold_etf">Gold ETF</option><option value="silver_etf">Silver ETF</option></select><div class="sugw"><input class="nm" id="f-n" placeholder="Search company or symbol" autocomplete="off" oninput="srch(this.value)" style="width:230px"><div id="sug" class="sug"></div></div><input id="f-q" type="number" min="0" placeholder="Quantity"><input id="f-c" type="number" min="0" step="0.01" placeholder="Avg buy price"><input id="f-p" type="number" min="0" step="0.01" placeholder="Price (auto-filled)"><input class="nt" id="f-note" placeholder="Note (optional), e.g. bought via Zerodha"><button class="btn" onclick="addItem(\'stock\')">Add holding</button></div><p class="note">Type a company name, pick it from the list, then enter your quantity and average buy price. The current price fills in by itself and refreshes every minute.</p></div>'}
 function gold(){
 var L=S.items.filter(function(i){return inView(i)&&i.cat==="gold"}),E=S.items.filter(function(i){return inView(i)&&i.cat==="gold_etf"});
 var h='<div class="card"><h2>Gold rate per gram</h2><div class="form"><label>India (INR) <input type="number" min="0" value="'+S.goldRate.IN+'" onchange="setGold(\'IN\',this.value)"></label><label>Australia (AUD) <input type="number" min="0" value="'+S.goldRate.AU+'" onchange="setGold(\'AU\',this.value)"></label></div><div class="form" style="margin-top:10px"><label>India adjustment % <input type="number" step="0.1" value="'+S.adj.IN+'" onchange="setAdj(\'IN\',this.value)"></label><label>Australia adjustment % <input type="number" step="0.1" value="'+S.adj.AU+'" onchange="setAdj(\'AU\',this.value)"></label></div><div class="form" style="margin-top:10px"><label>India rate you see today (INR/g) <input id="cal-IN" type="number" min="0" placeholder="e.g. 14268"></label><button class="btn" onclick="calib(\'IN\')">Match India</button></div><div class="form" style="margin-top:8px"><label>Australia rate you see today (AUD/g) <input id="cal-AU" type="number" min="0" placeholder="e.g. 260"></label><button class="btn" onclick="calib(\'AU\')">Match Australia</button></div><p class="note">The rate follows the live international gold price. Enter the rate shown by your jeweller or a site you trust and the adjustment is worked out for you, covering duty, GST and premium. Check it again now and then. International price now: \'+(S.spot&&S.spot.IN?money(S.spot.IN,"INR",2):"loading")+\' per gram (INR), \'+(S.spot&&S.spot.AU?money(S.spot.AU,"AUD",2):"loading")+\' per gram (AUD).</p></div>';
 h+='<div class="card"><h2>Physical gold</h2>'+table(L,"gold")+"</div>";
 if(E.length)h+='<div class="card"><h2>Gold ETFs</h2>'+table(E,"stock")+"</div>";
 return h+'<div class="card"><h2>Add physical gold</h2><div class="form">'+mSel()+'<input class="nm" id="f-n" placeholder="Label, e.g. Coins"><input id="f-q" type="number" min="0" placeholder="Grams"><input id="f-c" type="number" min="0" step="0.01" placeholder="Cost per gram"><input class="nt" id="f-note" placeholder="Note (optional), e.g. bought via Zerodha"><button class="btn" onclick="addItem(\'gold\')">Add gold</button></div></div>'}
+function silver(){
+var L=S.items.filter(function(i){return inView(i)&&i.cat==="silver"}),E=S.items.filter(function(i){return inView(i)&&i.cat==="silver_etf"});
+var h='<div class="card"><h2>Silver rate per gram</h2><div class="form"><label>India (INR) <input type="number" min="0" value="'+S.silverRate.IN+'" onchange="setSilver(\'IN\',this.value)"></label><label>Australia (AUD) <input type="number" min="0" value="'+S.silverRate.AU+'" onchange="setSilver(\'AU\',this.value)"></label></div><div class="form" style="margin-top:10px"><label>India adjustment % <input type="number" step="0.1" value="'+S.adjS.IN+'" onchange="setAdjS(\'IN\',this.value)"></label><label>Australia adjustment % <input type="number" step="0.1" value="'+S.adjS.AU+'" onchange="setAdjS(\'AU\',this.value)"></label></div><div class="form" style="margin-top:10px"><label>India rate you see today (INR/g) <input id="cal-IN" type="number" min="0" placeholder="e.g. today’s rate"></label><button class="btn" onclick="calibS(\'IN\')">Match India</button></div><div class="form" style="margin-top:8px"><label>Australia rate you see today (AUD/g) <input id="cal-AU" type="number" min="0" placeholder="e.g. 260"></label><button class="btn" onclick="calibS(\'AU\')">Match Australia</button></div><p class="note">The rate follows the live international silver price. Enter the rate shown by your jeweller or a site you trust and the adjustment is worked out for you, covering duty, GST and premium. Check it again now and then. International price now: \'+(S.silverSpot&&S.silverSpot.IN?money(S.silverSpot.IN,"INR",2):"loading")+\' per gram (INR), \'+(S.silverSpot&&S.silverSpot.AU?money(S.silverSpot.AU,"AUD",2):"loading")+\' per gram (AUD).</p></div>';
+h+='<div class="card"><h2>Physical silver</h2>'+table(L,"silver")+"</div>";
+if(E.length)h+='<div class="card"><h2>Silver ETFs</h2>'+table(E,"stock")+"</div>";
+return h+'<div class="card"><h2>Add physical silver</h2><div class="form">'+mSel()+'<input class="nm" id="f-n" placeholder="Label, e.g. Bars"><input id="f-q" type="number" min="0" placeholder="Grams"><input id="f-c" type="number" min="0" step="0.01" placeholder="Cost per gram"><input class="nt" id="f-note" placeholder="Note (optional), e.g. bought via Zerodha"><button class="btn" onclick="addItem(\'silver\')">Add silver</button></div></div>'}
 function cash(){
 var L=S.items.filter(function(i){return inView(i)&&i.cat==="cash"});
 return'<div class="card"><h2>Cash accounts</h2>'+table(L,"cash")+'</div><div class="card"><h2>Add a cash account</h2><div class="form">'+mSel()+'<input class="nm" id="f-n" placeholder="Account name"><input id="f-q" type="number" min="0" placeholder="Balance"><input class="nt" id="f-note" placeholder="Note (optional), e.g. bought via Zerodha"><button class="btn" onclick="addItem(\'cash\')">Add account</button></div></div>'}
 function render(){
-var V=[["IN","India"],["AU","Australia"],["ALL","Combined"]],T=[["overview","Overview"],["stocks","Stocks"],["gold","Gold"],["cash","Cash"]];
+var V=[["IN","India"],["AU","Australia"],["ALL","Combined"]],T=[["overview","Overview"],["stocks","Stocks"],["gold","Gold"],["silver","Silver"],["cash","Cash"]];
 document.getElementById("who").innerHTML='<select aria-label="Person" onchange="switchP(this.value)">'+S.people.map(function(p){return'<option value="'+p.id+'"'+(p.id===S.cur?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+'<option value="__add">+ Add person…</option></select><button class="btn gh sm" onclick="manageDlg()">Manage</button>';
 document.getElementById("viewSeg").innerHTML=V.map(function(v){return'<button class="'+(view===v[0]?"on":"")+'" onclick="setView(\''+v[0]+'\')">'+v[1]+"</button>"}).join("");
 document.getElementById("tabs").innerHTML=T.map(function(v){return'<button class="'+(tab===v[0]?"on":"")+'" onclick="setTab(\''+v[0]+'\')">'+v[1]+"</button>"}).join("");
 document.getElementById("bar").innerHTML='<label>INR per 1 AUD <input type="number" min="0" step="0.01" value="'+S.fx+'" onchange="setFx(this.value)"></label>'+'<button class="btn" onclick="refresh()">Refresh prices</button><span>'+esc(stat)+"</span>"+(view==="ALL"?'<label>Show combined in <select onchange="setBase(this.value)"><option'+(S.base==="INR"?" selected":"")+'>INR</option><option'+(S.base==="AUD"?" selected":"")+">AUD</option></select></label>":"");
-document.getElementById("main").innerHTML=tab==="overview"?overview():tab==="stocks"?stocks():tab==="gold"?gold():cash();
+document.getElementById("main").innerHTML=tab==="overview"?overview():tab==="stocks"?stocks():tab==="gold"?gold():tab==="silver"?silver():cash();
 document.getElementById("foot").textContent="Your holdings are saved in this browser only. Prices are from Yahoo Finance and can be delayed. Today’s change compares with the previous close, so outside trading hours it shows the last session."}
 var pick=null,stm=null,res=[];
 function srch(v){pick=null;clearTimeout(stm);var box=document.getElementById("sug");
@@ -265,13 +274,14 @@ box.innerHTML=res.length?res.map(function(x,k){return'<button type="button" clas
 function choose(k){pick=res[k];document.getElementById("f-n").value=pick.symbol;document.getElementById("f-m").value=pick.market;document.getElementById("sug").innerHTML=""}
 function ySym(i){var n=i.name.trim().toUpperCase();return n.indexOf(".")>-1?n:n+(i.market==="IN"?".NS":".AX")}
 async function refresh(){
-var syms=S.items.filter(function(i){return i.cat==="stock"||i.cat==="gold_etf"}).map(ySym);
+var syms=S.items.filter(function(i){return i.cat==="stock"||i.cat==="gold_etf"||i.cat==="silver_etf"}).map(ySym);
 try{
 var r=await fetch("/api/quotes?symbols="+encodeURIComponent(syms.join(",")));
 if(!r.ok)throw new Error(r.status);
 var d=await r.json(),bad=[];
-S.items.forEach(function(i){if(i.cat==="stock"||i.cat==="gold_etf"){var q=d.quotes[ySym(i)];if(q&&q.price>0){i.price=Math.round(q.price*100)/100;if(q.prev>0)i.prev=q.prev}else bad.push(i.name+(d.errors&&d.errors[ySym(i)]?" ("+d.errors[ySym(i)]+")":""))}});if(!d.gold)bad.push("gold rate"+(d.errors&&d.errors.gold?" ("+d.errors.gold+")":""));
+S.items.forEach(function(i){if(i.cat==="stock"||i.cat==="gold_etf"||i.cat==="silver_etf"){var q=d.quotes[ySym(i)];if(q&&q.price>0){i.price=Math.round(q.price*100)/100;if(q.prev>0)i.prev=q.prev}else bad.push(i.name+(d.errors&&d.errors[ySym(i)]?" ("+d.errors[ySym(i)]+")":""))}});if(!d.silver)bad.push("silver rate");if(!d.gold)bad.push("gold rate"+(d.errors&&d.errors.gold?" ("+d.errors.gold+")":""));
 if(d.gold){S.spot=S.spot||{};["IN","AU"].forEach(function(m){if(d.gold[m]>0)S.spot[m]=d.gold[m];if(d.gold[m]>0)S.goldRate[m]=Math.round(d.gold[m]*(1+(S.adj[m]||0)/100)*100)/100;if(d.goldPrev&&d.goldPrev[m]>0){S.goldPrev=S.goldPrev||{};S.goldPrev[m]=Math.round(d.goldPrev[m]*(1+(S.adj[m]||0)/100)*100)/100}})}
+if(d.silver){S.silverSpot=S.silverSpot||{};["IN","AU"].forEach(function(m){if(d.silver[m]>0){S.silverSpot[m]=d.silver[m];S.silverRate[m]=Math.round(d.silver[m]*(1+(S.adjS[m]||0)/100)*100)/100;if(d.silverPrev&&d.silverPrev[m]>0){S.silverPrev=S.silverPrev||{};S.silverPrev[m]=Math.round(d.silverPrev[m]*(1+(S.adjS[m]||0)/100)*100)/100}}})}
 if(d.fx>0)S.fx=Math.round(d.fx*100)/100;
 save();stat="Updated "+new Date().toLocaleTimeString()+(bad.length?". No price found for "+bad.join(", ")+".":".");
 }catch(e){stat="Live prices unavailable. Showing your last values."}
